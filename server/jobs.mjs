@@ -117,7 +117,7 @@ export function validatePayload(user, payload = {}) {
     throw new HttpError(
       400,
       `Duração de ${Number.isFinite(durationSec) ? durationSec : '?'}s não suportada. O modelo ${model.name} oferece ${allowedDurations.join(', ')}s e o limite do seu perfil é ${maxDur}s.`,
-      availabilityHints ? undefined : undefined,
+      'duration_unsupported',
     );
   }
 
@@ -146,7 +146,7 @@ export function validatePayload(user, payload = {}) {
   // Estilo visual (converte em instrução real de prompt).
   let styleId = payload.styleId ? String(payload.styleId) : null;
   if (styleId) {
-    const style = get('SELECT * FROM style_presets WHERE id = ? AND is_active = 1', [styleId]);
+    const style = get('SELECT * FROM style_presets WHERE id = ? AND active = 1', [styleId]);
     if (!style) throw new HttpError(400, 'Estilo visual não encontrado ou inativo.');
   }
 
