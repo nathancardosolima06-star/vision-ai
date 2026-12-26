@@ -204,7 +204,7 @@ export default function Settings() {
           </div>
 
           <div className="card">
-            <div className="card-title"><Icon name="bell" size={16} style={{ color: '#b29bff' }} /> Notificações</div>
+            <div className="card-title"><Icon name="alert" size={16} style={{ color: '#b29bff' }} /> Notificações</div>
             <div className="stack" style={{ gap: 6 }}>
               <label className="check-row">
                 <input type="checkbox" checked={!!form.notifyGeneration} onChange={(e) => setForm({ ...form, notifyGeneration: e.target.checked })} />

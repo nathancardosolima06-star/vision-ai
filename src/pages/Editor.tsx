@@ -240,7 +240,7 @@ export default function Editor() {
                 <Icon name={playing ? 'pause' : 'play'} size={16} /> {playing ? 'Pausar' : 'Reproduzir'}
               </button>
               <button className="btn" disabled={!currentPlayable} onClick={() => setMuted((m) => !m)}>
-                <Icon name={muted ? 'x' : 'volume'} size={16} /> {muted ? 'Ativar som' : 'Silenciar'}
+                <Icon name={muted ? 'x' : 'music'} size={16} /> {muted ? 'Ativar som' : 'Silenciar'}
               </button>
               {currentPlayable ? <span className="tiny muted">Duração total da linha do tempo: {formatDuration(totalDuration)}</span> : null}
             </div>
@@ -254,7 +254,7 @@ export default function Editor() {
                   {uploading ? <Spinner label={`${uploadPct}%`} /> : <Icon name="film" size={14} />} Enviar vídeo
                 </button>
                 <button className="btn btn-sm" onClick={() => audioInput.current?.click()} disabled={uploading}>
-                  <Icon name="volume" size={14} /> Enviar áudio
+                  <Icon name="music" size={14} /> Enviar áudio
                 </button>
                 <input ref={videoInput} type="file" hidden multiple accept="video/mp4,video/webm,video/quicktime,video/x-matroska,.mp4,.webm,.mov,.mkv" onChange={(e) => upload('video', e.target.files)} />
                 <input ref={audioInput} type="file" hidden multiple accept="audio/mpeg,audio/wav,audio/aac,audio/ogg,audio/mp4,.mp3,.wav,.aac,.ogg,.m4a" onChange={(e) => upload('audio', e.target.files)} />
@@ -346,7 +346,7 @@ export default function Editor() {
         <div className="grid grid-2">
           <div className="card">
             <div className="row between">
-              <div className="card-title" style={{ margin: 0 }}><Icon name="type" size={16} style={{ color: '#b29bff' }} /> Textos na tela</div>
+              <div className="card-title" style={{ margin: 0 }}><Icon name="text" size={16} style={{ color: '#b29bff' }} /> Textos na tela</div>
               <button className="btn btn-sm" onClick={addText} disabled={!caps.textOverlay}><Icon name="plus" size={13} /> Adicionar texto</button>
             </div>
             {!caps.textOverlay ? <div className="alert warn small" style={{ marginTop: 8 }}>Textos sobrepostos indisponíveis: nenhuma fonte TTF foi encontrada no servidor.</div> : null}
@@ -374,7 +374,7 @@ export default function Editor() {
           </div>
 
           <div className="card">
-            <div className="card-title"><Icon name="sliders" size={16} style={{ color: '#b29bff' }} /> Transições, áudio e exportação</div>
+            <div className="card-title"><Icon name="settings" size={16} style={{ color: '#b29bff' }} /> Transições, áudio e exportação</div>
             <div className="grid grid-2">
               <div className="field">
                 <label htmlFor="ed-trans">Transição entre cenas</label>
@@ -442,7 +442,7 @@ export default function Editor() {
 
       {caps && !caps.ffmpeg ? (
         <div className="card">
-          <div className="card-title"><Icon name="info" size={16} style={{ color: '#b29bff' }} /> O que o editor faz</div>
+          <div className="card-title"><Icon name="help" size={16} style={{ color: '#b29bff' }} /> O que o editor faz</div>
           <ul className="small muted" style={{ paddingLeft: 18, lineHeight: 1.8 }}>
             <li>Monta uma linha do tempo com vários clipes, reordenando cenas e cortando início e fim de cada um.</li>
             <li>Insere textos com tempo de início, fim e posição.</li>

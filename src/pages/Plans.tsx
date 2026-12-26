@@ -104,7 +104,7 @@ export default function Plans() {
           <h2>Planos e assinaturas</h2>
           <p className="muted small">Valores em reais (BRL). Todos os limites de duração, resolução e créditos são aplicados no servidor.</p>
         </div>
-        {user ? <Link to="/creditos" className="btn"><Icon name="coins" size={16} /> Meus créditos</Link> : null}
+        {user ? <Link to="/creditos" className="btn"><Icon name="bolt" size={16} /> Meus créditos</Link> : null}
       </div>
 
       {error ? <ErrorBox message={error} onRetry={load} /> : null}
@@ -177,7 +177,7 @@ export default function Plans() {
 
           {user && payments.length ? (
             <div className="card">
-              <div className="card-title"><Icon name="history" size={16} style={{ color: '#b29bff' }} /> Histórico financeiro</div>
+              <div className="card-title"><Icon name="clock" size={16} style={{ color: '#b29bff' }} /> Histórico financeiro</div>
               <div className="table-wrap">
                 <table className="table">
                   <thead><tr><th>Data</th><th>Plano</th><th>Método</th><th>Valor</th><th>Status</th></tr></thead>
@@ -214,7 +214,7 @@ export default function Plans() {
             {pix.expiresAt ? <span className="tiny muted">Expira em {formatDateTime(pix.expiresAt)}</span> : null}
             <div className="row" style={{ justifyContent: 'center' }}>
               {pix.ticketUrl ? <a className="btn" href={pix.ticketUrl} target="_blank" rel="noreferrer">Abrir no gateway</a> : null}
-              <button className="btn btn-primary" onClick={confirmPix}><Icon name="refresh" size={15} /> Verificar pagamento</button>
+              <button className="btn btn-primary" onClick={confirmPix}><Icon name="arrowUp" size={15} /> Verificar pagamento</button>
             </div>
             <span className="tiny muted">A ativação do plano acontece automaticamente quando o gateway confirmar o pagamento no servidor.</span>
           </div>

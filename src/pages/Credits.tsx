@@ -96,7 +96,7 @@ export default function Credits() {
 
       {wallet && !unlimited ? (
         <div className="card">
-          <div className="card-title"><Icon name="info" size={16} style={{ color: '#b29bff' }} /> Como os créditos funcionam</div>
+          <div className="card-title"><Icon name="help" size={16} style={{ color: '#b29bff' }} /> Como os créditos funcionam</div>
           <ul className="small muted" style={{ paddingLeft: 18, lineHeight: 1.8 }}>
             <li>O custo é proporcional à duração, em blocos de 5 segundos arredondados para cima: {wallet.planLimits?.creditsPer5s ?? '—'} crédito(s) por bloco no seu plano.</li>
             <li>Os créditos são reservados ao iniciar a tarefa e confirmados somente quando o provedor entrega o vídeo.</li>
@@ -108,7 +108,7 @@ export default function Credits() {
 
       <div className="card">
         <div className="row between" style={{ marginBottom: 8 }}>
-          <div className="card-title" style={{ margin: 0 }}><Icon name="history" size={16} style={{ color: '#b29bff' }} /> Histórico de movimentações</div>
+          <div className="card-title" style={{ margin: 0 }}><Icon name="clock" size={16} style={{ color: '#b29bff' }} /> Histórico de movimentações</div>
           <div className="row" style={{ gap: 6 }}>
             <button className={`chip${!filter ? ' active' : ''}`} onClick={() => setFilter('')}>Todas</button>
             <button className={`chip${filter === 'daily' ? ' active' : ''}`} onClick={() => setFilter('daily')}>Diários</button>
