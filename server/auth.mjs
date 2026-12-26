@@ -149,6 +149,11 @@ export function requireAdmin(req, res, next) {
 const buckets = new Map();
 
 export function rateLimit({ key, limit, windowMs }) {
+  // O limite só pode ser suspenso por processo de teste automatizado (NODE_ENV=test).
+  // Em qualquer outro ambiente os limites valem integralmente.
+  if (process.env.NODE_ENV === 'test' && process.env.VISIONAI_DISABLE_RATE_LIMIT === '1') {
+    return (req, res, next) => next();
+  }
   return (req, res, next) => {
     const id = `${key}:${req.ip || 'local'}`;
     const now = Date.now();

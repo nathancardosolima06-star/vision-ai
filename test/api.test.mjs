@@ -29,6 +29,9 @@ function baseEnv(storageDir) {
     VISIONAI_SESSION_SECRET: 'test-session-secret-apenas-testes-automatizados',
     VISIONAI_TEST_PROVIDER: '1',
     VISIONAI_TEST_PROVIDER_FILE: SAMPLE_VIDEO,
+    // Vários cadastros no mesmo IP durante a suíte; o limitador é verificado
+    // em um teste dedicado, com o limite ativo.
+    VISIONAI_DISABLE_RATE_LIMIT: '1',
     VISIONAI_ADMIN_EMAILS: 'admin@visionai.test',
     VISIONAI_SPECIAL_ADMIN_EMAILS: 'special1@visionai.test,special2@visionai.test',
     MERCADOPAGO_WEBHOOK_SECRET: 'test-webhook-secret',
@@ -223,10 +226,11 @@ test('planos comerciais: preços em BRL, créditos, limites de resolução/dura�
     ],
   );
   assert.equal(byId.free.trialDays, 10);
-  assert.equal(byId.free.priceLabel, 'R$ 0,00');
-  assert.equal(byId.start.priceLabel, 'R$ 19,90');
-  assert.equal(byId.standart.priceLabel, 'R$ 34,90');
-  assert.equal(byId.premium.priceLabel, 'R$ 69,90');
+  const label = (p) => String(p.priceLabel).replace(/\s+/g, ' ');
+  assert.equal(label(byId.free), 'R$ 0,00');
+  assert.equal(label(byId.start), 'R$ 19,90');
+  assert.equal(label(byId.standart), 'R$ 34,90');
+  assert.equal(label(byId.premium), 'R$ 69,90');
 });
 
 // ------------------------------------------------------------------ Créditos
@@ -471,6 +475,21 @@ test('contas administrativas especiais: créditos ilimitados, sem desconto, 4K e
     body: { mode: 'text_to_video', modelId: 'test:video', prompt: 'Cidade flutuante entre nuvens ao entardecer', durationSec: 5, resolution: '4k' },
   });
   assert.equal(adminQuote4k.status, 402, 'administrador comum não pode receber 4K por conta própria');
+});
+
+test('proteção contra abuso: limite de tentativas de login é aplicado (429 após 20 tentativas)', async () => {
+  const limited = await startServer(fs.mkdtempSync(path.join(TMP, 'ratelimit-')), { VISIONAI_DISABLE_RATE_LIMIT: '0' });
+  try {
+    let got429 = false;
+    for (let i = 0; i < 21; i++) {
+      const r = await call(limited.baseUrl, '/api/auth/login', { method: 'POST', body: { email: 'nao-existe@visionai.test', password: 'tentativaErrada123' } });
+      if (r.status === 429) { got429 = true; break; }
+      assert.equal(r.status, 401);
+    }
+    assert.ok(got429, 'o limitador deve responder 429 após exceder o limite de tentativas de login');
+  } finally {
+    await limited.stop();
+  }
 });
 
 // ------------------------------------------------------------------ Upload e editor

@@ -531,8 +531,8 @@ function seedBaseData() {
         `INSERT INTO ai_models (id, provider_id, name, modalities_json, resolutions_json, durations_json, max_duration_sec,
            supports_reference_images, supports_video_input, supports_audio, estimated_cost_usd_5s, quality_tier, status, mapping_json, created_at, updated_at)
          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,'active',?,?,?)`,
-        ['test:video', 'test', 'Modelo de teste (suíte automatizada)', 'text_to_video,image_to_video,video_to_video',
-          '720p,1080p,2k,4k', '5,10,30,60,120', 120, 1, 1, 0, 0, 'standard', '{}', ts, ts],
+        ['test:video', 'test', 'Modelo de teste (suíte automatizada)', ['text_to_video', 'image_to_video', 'video_to_video'],
+          ['720p', '1080p', '2k', '4k'], [5, 10, 30, 60, 120], 120, 1, 1, 0, 0, 'standard', {}, ts, ts],
       );
     }
   }
