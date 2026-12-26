@@ -515,6 +515,27 @@ function seedBaseData() {
       );
     }
   }
+  // Provedor exclusivo da suíte automatizada. Só existe com VISIONAI_TEST_PROVIDER=1,
+  // nunca em produção, e nunca é apresentado como geração real ao usuário final.
+  if (process.env.VISIONAI_TEST_PROVIDER === '1') {
+    if (!get('SELECT id FROM ai_providers WHERE id = ?', ['test'])) {
+      run(
+        `INSERT INTO ai_providers (id, name, kind, status, capabilities_json, required_env, docs_url, created_at, updated_at)
+         VALUES (?,?,?,'unconfigured',?,?,?,?,?)`,
+        ['test', 'Provedor de testes automatizados', 'test_provider',
+          'text_to_video,image_to_video,video_to_video,reference_image', 'VISIONAI_TEST_PROVIDER', null, ts, ts],
+      );
+    }
+    if (!get('SELECT id FROM ai_models WHERE id = ?', ['test:video'])) {
+      run(
+        `INSERT INTO ai_models (id, provider_id, name, modalities_json, resolutions_json, durations_json, max_duration_sec,
+           supports_reference_images, supports_video_input, supports_audio, estimated_cost_usd_5s, quality_tier, status, mapping_json, created_at, updated_at)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,'active',?,?,?)`,
+        ['test:video', 'test', 'Modelo de teste (suíte automatizada)', 'text_to_video,image_to_video,video_to_video',
+          '720p,1080p,2k,4k', '5,10,30,60,120', 120, 1, 1, 0, 0, 'standard', '{}', ts, ts],
+      );
+    }
+  }
   // Galeria demonstrativa (claramente identificada como demonstração, sem vídeo real)
   const showcase = [
     { id: 'demo-1', title: 'Corrida neon em cidade futurista', style: 'cyberpunk', resolution: '1080p', duration: 12,
