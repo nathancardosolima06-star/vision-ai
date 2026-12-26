@@ -88,6 +88,16 @@ function serializeAsset(a, req, userId) {
   };
 }
 
+/** Geração serializada com URLs de resultado/thumbnail assinadas e vinculadas ao dono. */
+function genView(req, g, detailed = false, ownerId = null) {
+  const out = serializeGeneration(g, req, detailed);
+  const uidOwner = ownerId || g.user_id;
+  if (g.result_asset_id) out.resultUrl = publicAssetUrl(req, g.result_asset_id, uidOwner, '6h');
+  if (g.thumbnail_asset_id) out.thumbnailUrl = publicAssetUrl(req, g.thumbnail_asset_id, uidOwner, '6h');
+  if (!g.thumbnail_asset_id && g.style_id) out.thumbnailUrl = `/api/styles/${encodeURIComponent(g.style_id)}/art.svg`;
+  return out;
+}
+
 // ---------- Health / config / catálogo público ----------
 app.get('/api/health', (req, res) => {
   res.json({ ok: true, service: 'visionai', time: nowIso() });
@@ -308,7 +318,7 @@ app.post('/api/generations', requireAuth, rateLimit({ key: 'gen', limit: 30, win
   if (!screen.allowed) throw new HttpError(400, screen.reason, 'content_blocked');
   const out = createGeneration(req.user, req.body || {}, { baseUrl: publicBaseUrl(req) });
   res.status(out.duplicate ? 200 : 201).json({
-    generation: serializeGeneration(out.generation, req, true),
+    generation: genView(req, out.generation, true),
     job: out.job ? { id: out.job.id, status: out.job.status } : null,
     duplicate: out.duplicate,
   });
@@ -320,21 +330,21 @@ app.get('/api/generations', requireAuth, wrap(async (req, res) => {
   const rows = status
     ? all('SELECT * FROM generations WHERE user_id = ? AND status = ? ORDER BY created_at DESC LIMIT ?', [req.user.id, status, limit])
     : all('SELECT * FROM generations WHERE user_id = ? ORDER BY created_at DESC LIMIT ?', [req.user.id, limit]);
-  res.json({ generations: rows.map((g) => serializeGeneration(g, req, false)) });
+  res.json({ generations: rows.map((g) => genView(req, g, false)) });
 }));
 
 app.get('/api/generations/:id', requireAuth, wrap(async (req, res) => {
   const g = get('SELECT * FROM generations WHERE id = ? AND user_id = ?', [req.params.id, req.user.id]);
   if (!g) throw new HttpError(404, 'Geração não encontrada.');
   const job = get('SELECT * FROM generation_jobs WHERE generation_id = ?', [g.id]);
-  res.json({ generation: serializeGeneration(g, req, true), job: job ? { id: job.id, status: job.status, progress: job.progress, attempts: job.attempts, error: job.error_message } : null });
+  res.json({ generation: genView(req, g, true), job: job ? { id: job.id, status: job.status, progress: job.progress, attempts: job.attempts, error: job.error_message } : null });
 }));
 
 app.post('/api/generations/:id/cancel', requireAuth, wrap(async (req, res) => {
   const g = get('SELECT * FROM generations WHERE id = ? AND user_id = ?', [req.params.id, req.user.id]);
   if (!g) throw new HttpError(404, 'Geração não encontrada.');
   const out = cancelGenerationJob(g.id, req.user.id);
-  res.json({ generation: serializeGeneration(get('SELECT * FROM generations WHERE id = ?', [g.id]), req, true), ...out });
+  res.json({ generation: genView(req, get('SELECT * FROM generations WHERE id = ?', [g.id]), true), ...out });
 }));
 
 app.get('/api/generations/:id/download', requireAuth, wrap(async (req, res) => {
@@ -463,7 +473,7 @@ app.get('/api/projects/:id', requireAuth, wrap(async (req, res) => {
   const p = get('SELECT * FROM projects WHERE id = ? AND user_id = ?', [req.params.id, req.user.id]);
   if (!p) throw new HttpError(404, 'Projeto não encontrado.');
   const gens = all('SELECT * FROM generations WHERE project_id = ? AND user_id = ? ORDER BY created_at DESC', [p.id, req.user.id]);
-  res.json({ project: serializeProject(p), data: parseJsonSafe(p.data_json, {}), generations: gens.map((g) => serializeGeneration(g, req, false)) });
+  res.json({ project: serializeProject(p), data: parseJsonSafe(p.data_json, {}), generations: gens.map((g) => genView(req, g, false)) });
 }));
 
 app.patch('/api/projects/:id', requireAuth, wrap(async (req, res) => {
