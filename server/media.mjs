@@ -211,6 +211,7 @@ export function receiveUpload(req, res, { kind: requiredKind = null } = {}) {
       return;
     }
     let handled = false;
+    let fileAccepted = false;
     const fail = (message, status = 400) => {
       if (handled) return;
       handled = true;
@@ -239,6 +240,7 @@ export function receiveUpload(req, res, { kind: requiredKind = null } = {}) {
         fail(`Extensão .${ext || '?'} não corresponde ao tipo ${mime}. Extensões aceitas: ${allowed ? allowed.join(', ') : '-'}.`);
         return;
       }
+      fileAccepted = true;
       const assetId = uid('ast_');
       const storedName = `${assetId}.${ext}`;
       const filePath = path.join(UPLOAD_DIR, storedName);

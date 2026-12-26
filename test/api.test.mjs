@@ -297,7 +297,8 @@ test('créditos: provedor não configurado recusa a geração sem descontar nada
   assert.equal(after.monthly, before.monthly);
 
   const gens = await call(base, '/api/generations', { token });
-  assert.equal(gens.status, 401);
+  assert.equal(gens.status, 200);
+  assert.equal((gens.json.generations || []).length, 0, 'nenhuma geração pode ser registrada quando o provedor não está configurado');
 });
 
 test('conteúdo proibido é bloqueado na triagem antes de qualquer cobrança', async () => {
@@ -324,7 +325,7 @@ test('geração real: cobra créditos diários, conclui via provedor, disponibil
   assert.equal((await walletOf(base, token)).daily, 75);
 
   const requestId = 'req-dedup-1';
-  const body = { mode: 'text_to_video', modelId: 'test:video', prompt: 'Um veleiro cortando o mar ao pôr do sol dourado', durationSec: 5, resolution: '720p', styleId: 'cinematografico', requestId };
+  const body = { mode: 'text_to_video', modelId: 'test:video', prompt: 'Um veleiro cortando o mar ao pôr do sol dourado', durationSec: 5, resolution: '720p', styleId: 'ultra-realista', requestId };
 
   const created = await call(base, '/api/generations', { method: 'POST', token, body });
   assert.equal(created.status, 201, created.text);
