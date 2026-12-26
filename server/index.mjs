@@ -315,7 +315,7 @@ app.post('/api/generations/quote', requireAuth, wrap(async (req, res) => {
 app.post('/api/generations', requireAuth, rateLimit({ key: 'gen', limit: 30, windowMs: 60000 }), wrap(async (req, res) => {
   // Triagem de conteúdo: recusa categorias proibidas antes de qualquer cobrança.
   const screen = screenPrompt(`${req.body.prompt || ''} ${req.body.negativePrompt || ''}`);
-  if (!screen.allowed) throw new HttpError(400, screen.reason, 'content_blocked');
+  if (!screen.ok) throw new HttpError(422, `Conteúdo bloqueado pela política de conteúdo: ${screen.reason}. Revise o texto enviado.`, 'content_policy', { category: screen.reason });
   const out = createGeneration(req.user, req.body || {}, { baseUrl: publicBaseUrl(req) });
   res.status(out.duplicate ? 200 : 201).json({
     generation: genView(req, out.generation, true),
