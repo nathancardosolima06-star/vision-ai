@@ -211,7 +211,14 @@ CREATE TABLE IF NOT EXISTS generation_jobs (
   created_at TEXT NOT NULL,
   submitted_at TEXT,
   next_poll_at TEXT,
-  updated_at TEXT NOT NULL
+  updated_at TEXT NOT NULL,
+  remote_id TEXT,
+  remote_status TEXT,
+  remote_url_json TEXT,
+  submit_response_json TEXT,
+  remote_result_json TEXT,
+  last_error TEXT,
+  poll_started_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_jobs_status ON generation_jobs(status, next_poll_at);
 
