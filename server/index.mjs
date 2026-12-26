@@ -1,5 +1,4 @@
 // VISIONAI — servidor HTTP (API + frontend estático).
-import 'dotenv/config';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -40,8 +39,23 @@ app.set('trust proxy', 1);
 app.disable('x-powered-by');
 app.use(express.json({ limit: '2mb', verify: (req, res, buf) => { req.rawBody = buf; } }));
 
+// Carrega .env local quando existir (sem dependência externa; em produção use as variáveis do ambiente).
+try { if (typeof process.loadEnvFile === 'function' && fs.existsSync('.env')) process.loadEnvFile('.env'); } catch { /* opcional */ }
+
 // ---------- Helpers ----------
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+
+/** Usuário público com URL assinada atualizada para a foto de perfil (avatar_url guarda "asset:<id>"). */
+function viewUser(req, user) {
+  const out = publicUser(user);
+  if (!out) return out;
+  if (user && typeof user.avatar_url === 'string' && user.avatar_url.startsWith('asset:')) {
+    const aid = user.avatar_url.slice(6);
+    const a = get('SELECT id FROM uploaded_assets WHERE id = ? AND user_id = ?', [aid, user.id]);
+    out.avatarUrl = a ? publicAssetUrl(req, aid, user.id, '30d') : null;
+  }
+  return out;
+}
 const str = (v, max = 200) => (v === undefined || v === null ? '' : String(v).trim()).slice(0, max);
 
 function demoMode() {
@@ -184,10 +198,8 @@ app.post('/api/auth/register', rateLimit({ key: 'register', limit: 10, windowMs:
   );
   settingsFor(id);
   ensureWallet(id);
-  const user = loadUserById(id);
-  // Contas administrativas autorizadas (definidas por variável de ambiente) recebem o papel admin ao criar a conta.
-  let fresh = user;
-  res.json({ token: signToken(fresh), user: publicUser(fresh), wallet: walletSummary(fresh) });
+  const fresh = loadUserById(id);
+  res.json({ token: signToken(fresh), user: viewUser(req, fresh), wallet: walletSummary(fresh) });
 }));
 
 app.post('/api/auth/login', rateLimit({ key: 'login', limit: 20, windowMs: 60000 }), wrap(async (req, res) => {
@@ -196,7 +208,7 @@ app.post('/api/auth/login', rateLimit({ key: 'login', limit: 20, windowMs: 60000
   if (!user || !verifyPassword(String(req.body.password || ''), user.password_hash)) {
     throw new HttpError(401, 'E-mail ou senha incorretos.');
   }
-  res.json({ token: signToken(user), user: publicUser(user), wallet: walletSummary(user) });
+  res.json({ token: signToken(user), user: viewUser(req, user), wallet: walletSummary(user) });
 }));
 
 app.post('/api/auth/logout', (req, res) => res.json({ ok: true }));
@@ -204,7 +216,7 @@ app.post('/api/auth/logout', (req, res) => res.json({ ok: true }));
 app.get('/api/auth/me', requireAuth, wrap(async (req, res) => {
   const w = walletSummary(req.user);
   res.json({
-    user: publicUser(req.user),
+    user: viewUser(req, req.user),
     wallet: w,
     settings: settingsFor(req.user.id),
     subscription: w.subscription,
@@ -219,10 +231,10 @@ app.patch('/api/auth/profile', requireAuth, wrap(async (req, res) => {
     const a = get('SELECT * FROM uploaded_assets WHERE id = ? AND user_id = ? AND kind = ?', [avatarAssetId, req.user.id, 'image']);
     if (!a) throw new HttpError(400, 'Imagem de perfil não encontrada na sua conta.');
   }
-  const avatarUrl = avatarAssetId ? `/api/assets/${avatarAssetId}/content?t=${encodeURIComponent(publicAssetUrl(req, avatarAssetId, req.user.id).split('?t=')[1])}` : req.user.avatar_url;
+  const avatarUrl = req.body.avatarAssetId !== undefined ? (avatarAssetId ? `asset:${avatarAssetId}` : null) : req.user.avatar_url;
   run('UPDATE profiles SET display_name = COALESCE(?, display_name), avatar_url = ?, updated_at = ? WHERE id = ?', [displayName || null, avatarUrl, nowIso(), req.user.id]);
   // Nunca aceitar alterações de papel, plano ou privilégios via perfil.
-  res.json({ user: publicUser(loadUserById(req.user.id)) });
+  res.json({ user: viewUser(req, loadUserById(req.user.id)) });
 }));
 
 app.post('/api/auth/forgot-password', rateLimit({ key: 'forgot', limit: 10, windowMs: 60000 }), wrap(async (req, res) => {
@@ -560,7 +572,7 @@ app.delete('/api/characters/:id', requireAuth, wrap(async (req, res) => {
 
 // ---------- Configurações ----------
 app.get('/api/settings', requireAuth, wrap(async (req, res) => {
-  res.json({ settings: settingsFor(req.user.id), user: publicUser(req.user) });
+  res.json({ settings: settingsFor(req.user.id), user: viewUser(req, req.user) });
 }));
 
 app.patch('/api/settings', requireAuth, wrap(async (req, res) => {
@@ -577,14 +589,14 @@ app.patch('/api/settings', requireAuth, wrap(async (req, res) => {
   if (b.displayName !== undefined && str(b.displayName, 80)) {
     run('UPDATE profiles SET display_name = ?, updated_at = ? WHERE id = ?', [str(b.displayName, 80), nowIso(), req.user.id]);
   }
-  res.json({ settings: settingsFor(req.user.id), user: publicUser(loadUserById(req.user.id)) });
+  res.json({ settings: settingsFor(req.user.id), user: viewUser(req, loadUserById(req.user.id)) });
 }));
 
 app.get('/api/account/export', requireAuth, wrap(async (req, res) => {
   const id = req.user.id;
   res.json({
     exportedAt: nowIso(),
-    profile: publicUser(req.user),
+    profile: viewUser(req, req.user),
     settings: settingsFor(id),
     wallet: walletSummary(req.user),
     transactions: listTransactions(id, 500),
@@ -657,7 +669,7 @@ app.get('/api/billing/payments', requireAuth, wrap(async (req, res) => {
 }));
 
 // Webhook do Mercado Pago — assinatura HMAC validada e processamento idempotente.
-app.post('/api/billing/webhook/mercadopago', wrap(async (req, res) => {
+const mercadoPagoWebhook = wrap(async (req, res) => {
   try {
     const out = await handleMercadoPagoWebhook(req);
     res.json(out);
@@ -665,7 +677,9 @@ app.post('/api/billing/webhook/mercadopago', wrap(async (req, res) => {
     const status = err.status && err.status < 500 ? err.status : 500;
     res.status(status).json({ error: err.message || 'Falha no processamento do webhook.' });
   }
-}));
+});
+app.post('/api/payments/webhook', mercadoPagoWebhook);
+app.post('/api/billing/webhook/mercadopago', mercadoPagoWebhook);
 
 // ---------- Painel administrativo ----------
 app.use('/api/admin', requireAuth, requireAdmin);
@@ -698,7 +712,7 @@ app.get('/api/admin/users', wrap(async (req, res) => {
     : all('SELECT * FROM profiles ORDER BY created_at DESC LIMIT 100');
   res.json({
     users: rows.map((u) => ({
-      ...publicUser(u),
+      ...viewUser(req, u),
       wallet: walletSummary(u),
       subscriptions: all('SELECT * FROM subscriptions WHERE user_id = ? ORDER BY created_at DESC LIMIT 5', [u.id]),
     })),
