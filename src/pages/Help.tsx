@@ -13,7 +13,6 @@ export default function Help() {
   const limits = config?.limits;
 
   const providers = gen?.providers || [];
-  const configured = providers.filter((p: any) => p.configured).
 
   return (
     <div className="stack">
