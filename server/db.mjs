@@ -187,10 +187,12 @@ CREATE TABLE IF NOT EXISTS generations (
   status TEXT NOT NULL DEFAULT 'waiting',
   result_asset_id TEXT,
   error_message TEXT,
+  request_key TEXT,
   is_demo INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL,
   completed_at TEXT
 );
+CREATE UNIQUE INDEX IF NOT EXISTS ux_gen_request ON generations(user_id, request_key) WHERE request_key IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_gen_user ON generations(user_id, created_at DESC);
 
 CREATE TABLE IF NOT EXISTS generation_jobs (
