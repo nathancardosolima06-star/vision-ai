@@ -273,7 +273,9 @@ export function receiveUpload(req, res, { kind: requiredKind = null } = {}) {
     });
     bb.on('error', () => fail('Não foi possível processar o upload.', 400));
     bb.on('finish', () => {
-      if (!handled) fail('Nenhum arquivo recebido.');
+      // O stream de destino pode terminar alguns ticks depois do parser; quando um
+      // arquivo aceito já está sendo gravado, quem resolve é o 'close' do write stream.
+      if (!handled && !fileAccepted) fail('Nenhum arquivo recebido.');
     });
     req.pipe(bb);
   });
