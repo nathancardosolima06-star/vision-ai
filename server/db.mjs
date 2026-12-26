@@ -346,14 +346,30 @@ export function run(sql, params = []) {
   return { changes };
 }
 
+let txDepth = 0;
+
 export function tx(fn) {
+  // Transações aninhadas participam da transação externa: o COMMIT/ROLLBACK só
+  // acontece no nível mais externo, preservando a atomicidade (ex.: criar
+  // projeto + reservar créditos precisam falhar juntos).
+  if (txDepth > 0) {
+    txDepth += 1;
+    try {
+      return fn();
+    } finally {
+      txDepth -= 1;
+    }
+  }
   db.run('BEGIN');
+  txDepth = 1;
   try {
     const result = fn();
     db.run('COMMIT');
+    txDepth = 0;
     markDirty();
     return result;
   } catch (err) {
+    txDepth = 0;
     try {
       db.run('ROLLBACK');
     } catch {
